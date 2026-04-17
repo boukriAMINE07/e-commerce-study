@@ -1,0 +1,354 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ article.title }} – BlogPlatform{% endblock %}
+
+{% block extra_css %}
+<style>
+  .article-content img { max-width: 100%; height: auto; border-radius: .5rem; }
+  .article-content h2, .article-content h3 { margin-top: 2rem; }
+  .toc { background: #f8f9fa; border-left: 4px solid #0d6efd; padding: 1rem 1.5rem; border-radius: .5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="row g-5">
+
+    <!-- Main Content -->
+    <div class="col-lg-8">
+
+      <!-- Article Header -->
+      <article>
+        {% if article.category %}
+        <a href="{{ article.category.get_absolute_url }}" class="badge bg-primary text-decoration-none mb-3 d-inline-block">{{ article.category.name }}</a>
+        {% endif %}
+
+        <h1 class="display-5 fw-bold mb-3 lh-sm">{{ article.title }}</h1>
+
+        <div class="d-flex flex-wrap align-items-center gap-3 text-muted mb-4 pb-4 border-bottom">
+          <div class="d-flex align-items-center gap-2">
+            {% if article.author.profile.avatar %}
+            <img src="{{ article.author.profile.avatar.url }}" class="rounded-circle" width="40" height="40" style="object-fit:cover" alt="avatar">
+            {% else %}
+            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width:40px;height:40px">
+              {{ article.author.username|first|upper }}
+            </div>
+            {% endif %}
+            <div>
+              <a href="{% url 'users:profile' article.author.username %}" class="fw-semibold text-dark text-decoration-none">
+                {{ article.author.get_full_name|default:article.author.username }}
+              </a>
+              <div class="small">{{ article.published_at|date:"F j, Y" }}</div>
+            </div>
+          </div>
+          <span class="ms-auto d-flex gap-3 small">
+            <span><i class="bi bi-eye me-1"></i>{{ article.views_count }}</span>
+            <span><i class="bi bi-clock me-1"></i>{{ article.reading_time }} min read</span>
+            <span><i class="bi bi-chat me-1"></i>{{ article.total_comments }}</span>
+          </span>
+        </div>
+
+        {% if article.cover_image %}
+        <img src="{{ article.cover_image.url }}" class="img-fluid rounded-4 mb-4 w-100" style="max-height:450px;object-fit:cover" alt="{{ article.title }}" />
+        {% endif %}
+
+        <!-- Tags -->
+        {% if article.tags.all %}
+        <div class="mb-4 d-flex flex-wrap gap-2">
+          {% for tag in article.tags.all %}
+          <a href="{% url 'articles:by_tag' tag.slug %}" class="badge bg-light text-dark border text-decoration-none">
+            <i class="bi bi-hash"></i>{{ tag.name }}
+          </a>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Article Body -->
+        <div class="article-content fs-5 lh-lg">
+          {{ article.content|safe }}
+        </div>
+
+        <!-- Like / Bookmark / Share -->
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-5 pt-4 border-top">
+          {% if user.is_authenticated %}
+          <button id="likeBtn" class="btn {% if is_liked %}btn-danger{% else %}btn-outline-danger{% endif %}"
+                  data-slug="{{ article.slug }}" data-url="{% url 'articles:like' article.slug %}">
+            <i class="bi bi-heart{% if is_liked %}-fill{% endif %} me-1"></i>
+            <span id="likeCount">{{ article.total_likes }}</span> Likes
+          </button>
+          <button id="bookmarkBtn" class="btn {% if is_bookmarked %}btn-warning{% else %}btn-outline-secondary{% endif %}"
+                  data-url="{% url 'articles:bookmark' article.slug %}">
+            <i class="bi bi-bookmark{% if is_bookmarked %}-fill{% endif %} me-1"></i>
+            {% if is_bookmarked %}Saved{% else %}Save{% endif %}
+          </button>
+          {% else %}
+          <a href="{% url 'users:login' %}" class="btn btn-outline-danger">
+            <i class="bi bi-heart me-1"></i>{{ article.total_likes }} Likes
+          </a>
+          {% endif %}
+
+          <!-- Social Share -->
+          <div class="ms-auto d-flex gap-2">
+            <span class="text-muted me-1 small">Share:</span>
+            <a href="https://twitter.com/intent/tweet?text={{ article.title|urlencode }}&url={{ request.build_absolute_uri }}"
+               target="_blank" class="btn btn-sm btn-outline-dark">
+              <i class="bi bi-twitter-x"></i>
+            </a>
+            <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.build_absolute_uri }}"
+               target="_blank" class="btn btn-sm btn-outline-primary">
+              <i class="bi bi-facebook"></i>
+            </a>
+            <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ request.build_absolute_uri }}"
+               target="_blank" class="btn btn-sm btn-outline-info">
+              <i class="bi bi-linkedin"></i>
+            </a>
+            <button onclick="navigator.clipboard.writeText(window.location.href); this.innerHTML='<i class=\'bi bi-check\'></i>'"
+                    class="btn btn-sm btn-outline-secondary" title="Copy link">
+              <i class="bi bi-link-45deg"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Author / Edit Controls -->
+        {% if user == article.author or user.is_staff %}
+        <div class="d-flex gap-2 mt-3">
+          <a href="{% url 'articles:edit' article.slug %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-pencil me-1"></i>Edit
+          </a>
+          <form method="post" action="{% url 'articles:delete' article.slug %}"
+                onsubmit="return confirm('Delete this article permanently?')">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger btn-sm">
+              <i class="bi bi-trash me-1"></i>Delete
+            </button>
+          </form>
+        </div>
+        {% endif %}
+      </article>
+
+      <!-- Comments Section -->
+      <section id="comments" class="mt-5">
+        <h3 class="fw-bold mb-4">
+          <i class="bi bi-chat-square-text me-2"></i>{{ article.total_comments }} Comment{{ article.total_comments|pluralize }}
+        </h3>
+
+        <!-- Add Comment -->
+        {% if user.is_authenticated %}
+        <div class="card border-0 bg-light rounded-4 p-4 mb-4">
+          <h6 class="fw-semibold mb-3">Leave a Comment</h6>
+          <form method="post" action="{% url 'comments:add' article.slug %}">
+            {% csrf_token %}
+            {{ comment_form.content }}
+            <button type="submit" class="btn btn-primary mt-3">
+              <i class="bi bi-send me-1"></i>Post Comment
+            </button>
+          </form>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+          <a href="{% url 'users:login' %}?next={{ request.path }}">Login</a> to leave a comment.
+        </div>
+        {% endif %}
+
+        <!-- Comment List -->
+        {% for comment in comments %}
+        <div class="mb-4" id="comment-{{ comment.pk }}">
+          <div class="d-flex gap-3">
+            {% if comment.author.profile.avatar %}
+            <img src="{{ comment.author.profile.avatar.url }}" class="rounded-circle flex-shrink-0" width="42" height="42" style="object-fit:cover">
+            {% else %}
+            <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width:42px;height:42px">
+              {{ comment.author.username|first|upper }}
+            </div>
+            {% endif %}
+            <div class="flex-grow-1">
+              <div class="card border-0 bg-light rounded-4 p-3">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <div>
+                    <a href="{% url 'users:profile' comment.author.username %}" class="fw-semibold text-dark text-decoration-none">
+                      {{ comment.author.get_full_name|default:comment.author.username }}
+                    </a>
+                    <span class="text-muted small ms-2">{{ comment.created_at|timesince }} ago</span>
+                  </div>
+                  <div class="d-flex gap-1">
+                    {% if user == article.author or user.is_staff %}
+                    <form method="post" action="{% url 'comments:approve' comment.pk %}">
+                      {% csrf_token %}
+                      <button class="btn btn-sm {% if comment.is_approved %}btn-success{% else %}btn-outline-success{% endif %} py-0 px-2" title="Toggle approval">
+                        <i class="bi bi-{% if comment.is_approved %}check-circle-fill{% else %}dash-circle{% endif %}"></i>
+                      </button>
+                    </form>
+                    {% endif %}
+                    {% if user == comment.author or user == article.author or user.is_staff %}
+                    <form method="post" action="{% url 'comments:delete' comment.pk %}"
+                          onsubmit="return confirm('Delete this comment?')">
+                      {% csrf_token %}
+                      <button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="bi bi-trash"></i></button>
+                    </form>
+                    {% endif %}
+                  </div>
+                </div>
+                <p class="mb-0">{{ comment.content }}</p>
+              </div>
+
+              <!-- Reply button -->
+              {% if user.is_authenticated %}
+              <button class="btn btn-link btn-sm text-muted mt-1 ps-0" data-bs-toggle="collapse" data-bs-target="#reply-form-{{ comment.pk }}">
+                <i class="bi bi-reply me-1"></i>Reply
+              </button>
+              <div class="collapse mt-2" id="reply-form-{{ comment.pk }}">
+                <form method="post" action="{% url 'comments:reply' comment.pk %}">
+                  {% csrf_token %}
+                  {{ reply_form.content }}
+                  <button type="submit" class="btn btn-sm btn-primary mt-2">Reply</button>
+                </form>
+              </div>
+              {% endif %}
+
+              <!-- Replies -->
+              {% for reply in comment.approved_replies %}
+              <div class="d-flex gap-3 mt-3 ms-3">
+                {% if reply.author.profile.avatar %}
+                <img src="{{ reply.author.profile.avatar.url }}" class="rounded-circle flex-shrink-0" width="32" height="32" style="object-fit:cover">
+                {% else %}
+                <div class="rounded-circle bg-info text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width:32px;height:32px;font-size:12px">
+                  {{ reply.author.username|first|upper }}
+                </div>
+                {% endif %}
+                <div class="flex-grow-1">
+                  <div class="card border-0 bg-white rounded-4 p-3 shadow-sm">
+                    <div class="d-flex justify-content-between mb-1">
+                      <a href="{% url 'users:profile' reply.author.username %}" class="fw-semibold text-dark text-decoration-none small">
+                        {{ reply.author.get_full_name|default:reply.author.username }}
+                      </a>
+                      <div class="d-flex align-items-center gap-1">
+                        <span class="text-muted" style="font-size:.7rem">{{ reply.created_at|timesince }} ago</span>
+                        {% if user == reply.author or user == article.author or user.is_staff %}
+                        <form method="post" action="{% url 'comments:delete' reply.pk %}"
+                              onsubmit="return confirm('Delete reply?')">
+                          {% csrf_token %}
+                          <button class="btn btn-sm btn-outline-danger py-0 px-1" style="font-size:.65rem"><i class="bi bi-trash"></i></button>
+                        </form>
+                        {% endif %}
+                      </div>
+                    </div>
+                    <p class="mb-0 small">{{ reply.content }}</p>
+                  </div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <div class="text-center text-muted py-4">
+          <i class="bi bi-chat-dots fs-2 d-block mb-2"></i>
+          No comments yet. Be the first to share your thoughts!
+        </div>
+        {% endfor %}
+      </section>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+      <div class="sticky-top" style="top:80px">
+
+        <!-- Author Card -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+          <div class="card-body text-center p-4">
+            {% if article.author.profile.avatar %}
+            <img src="{{ article.author.profile.avatar.url }}" class="rounded-circle mb-3" width="80" height="80" style="object-fit:cover">
+            {% else %}
+            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold mx-auto mb-3" style="width:80px;height:80px;font-size:1.5rem">
+              {{ article.author.username|first|upper }}
+            </div>
+            {% endif %}
+            <h6 class="fw-bold mb-1">{{ article.author.get_full_name|default:article.author.username }}</h6>
+            <p class="text-muted small mb-2">{{ article.author.profile.bio|truncatewords:15|default:"Blog author" }}</p>
+            <p class="text-muted small mb-3">
+              <i class="bi bi-file-text me-1"></i>{{ article.author.profile.article_count }} articles
+            </p>
+            <a href="{% url 'users:profile' article.author.username %}" class="btn btn-outline-primary btn-sm">View Profile</a>
+          </div>
+        </div>
+
+        <!-- Related Articles -->
+        {% if related_articles %}
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+          <div class="card-body p-4">
+            <h6 class="fw-bold mb-3">Related Articles</h6>
+            {% for rel in related_articles %}
+            <div class="d-flex gap-3 mb-3 {% if not forloop.last %}pb-3 border-bottom{% endif %}">
+              {% if rel.cover_image %}
+              <img src="{{ rel.cover_image.url }}" class="rounded-3 flex-shrink-0" width="60" height="60" style="object-fit:cover">
+              {% else %}
+              <div class="rounded-3 bg-light d-flex align-items-center justify-content-center flex-shrink-0" style="width:60px;height:60px">
+                <i class="bi bi-journal text-muted"></i>
+              </div>
+              {% endif %}
+              <div>
+                <a href="{{ rel.get_absolute_url }}" class="text-dark text-decoration-none fw-medium small">{{ rel.title|truncatewords:8 }}</a>
+                <div class="text-muted" style="font-size:.7rem">{{ rel.created_at|date:"M d" }} · {{ rel.reading_time }}m</div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Tags Cloud -->
+        {% if article.tags.all %}
+        <div class="card border-0 shadow-sm rounded-4">
+          <div class="card-body p-4">
+            <h6 class="fw-bold mb-3">Tags</h6>
+            <div class="d-flex flex-wrap gap-2">
+              {% for tag in article.tags.all %}
+              <a href="{% url 'articles:by_tag' tag.slug %}" class="badge bg-light text-dark border text-decoration-none">
+                <i class="bi bi-hash"></i>{{ tag.name }}
+              </a>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Like toggle
+  document.getElementById('likeBtn')?.addEventListener('click', function () {
+    fetch(this.dataset.url, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json' },
+    })
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById('likeCount').textContent = data.count;
+      this.classList.toggle('btn-danger', data.liked);
+      this.classList.toggle('btn-outline-danger', !data.liked);
+      this.querySelector('i').className = `bi bi-heart${data.liked ? '-fill' : ''} me-1`;
+    });
+  });
+
+  // Bookmark toggle
+  document.getElementById('bookmarkBtn')?.addEventListener('click', function () {
+    fetch(this.dataset.url, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json' },
+    })
+    .then(r => r.json())
+    .then(data => {
+      this.classList.toggle('btn-warning', data.bookmarked);
+      this.classList.toggle('btn-outline-secondary', !data.bookmarked);
+      this.querySelector('i').className = `bi bi-bookmark${data.bookmarked ? '-fill' : ''} me-1`;
+      this.childNodes[1].textContent = data.bookmarked ? ' Saved' : ' Save';
+    });
+  });
+</script>
+{% endblock %}

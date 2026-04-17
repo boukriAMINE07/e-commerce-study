@@ -1,0 +1,90 @@
+{% load static %}
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
+  <div class="container">
+    <a class="navbar-brand fw-bold fs-4" href="{% url 'articles:list' %}">
+      <i class="bi bi-journal-richtext me-2 text-primary"></i>BlogPlatform
+    </a>
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarMain">
+      <!-- Search -->
+      <form class="d-flex mx-auto my-2 my-lg-0" action="{% url 'articles:search' %}" method="get" style="width: 340px;">
+        <div class="input-group">
+          <input class="form-control form-control-sm bg-dark text-white border-secondary"
+                 type="search" name="q" placeholder="Search articles…"
+                 value="{{ request.GET.q|default:'' }}" autocomplete="off" />
+          <button class="btn btn-primary btn-sm" type="submit">
+            <i class="bi bi-search"></i>
+          </button>
+        </div>
+      </form>
+
+      <!-- Nav links -->
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-1">
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+            <i class="bi bi-grid me-1"></i>Categories
+          </a>
+          <ul class="dropdown-menu dropdown-menu-dark">
+            <li><a class="dropdown-item" href="{% url 'categories:list' %}">All Categories</a></li>
+            <li><hr class="dropdown-divider"></li>
+            {% for cat in all_categories %}
+            <li>
+              <a class="dropdown-item d-flex justify-content-between align-items-center" href="{{ cat.get_absolute_url }}">
+                {{ cat.name }}
+                <span class="badge bg-primary rounded-pill ms-2">{{ cat.article_count }}</span>
+              </a>
+            </li>
+            {% empty %}
+            <li><span class="dropdown-item text-muted">No categories yet</span></li>
+            {% endfor %}
+          </ul>
+        </li>
+
+        {% if user.is_authenticated %}
+        <li class="nav-item">
+          <a class="btn btn-primary btn-sm ms-2" href="{% url 'articles:create' %}">
+            <i class="bi bi-plus-lg me-1"></i>Write
+          </a>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" data-bs-toggle="dropdown">
+            {% if user.profile.avatar %}
+            <img src="{{ user.profile.avatar.url }}" class="rounded-circle" width="28" height="28" style="object-fit:cover" alt="avatar">
+            {% else %}
+            <i class="bi bi-person-circle fs-5"></i>
+            {% endif %}
+            <span class="d-none d-lg-inline">{{ user.username }}</span>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+            <li><a class="dropdown-item" href="{% url 'users:profile' user.username %}"><i class="bi bi-person me-2"></i>My Profile</a></li>
+            <li><a class="dropdown-item" href="{% url 'users:edit_profile' %}"><i class="bi bi-pencil me-2"></i>Edit Profile</a></li>
+            {% if user.is_staff %}
+            <li><a class="dropdown-item" href="{% url 'admin:index' %}"><i class="bi bi-speedometer2 me-2"></i>Admin</a></li>
+            <li><a class="dropdown-item" href="{% url 'categories:create' %}"><i class="bi bi-folder-plus me-2"></i>New Category</a></li>
+            {% endif %}
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="{% url 'users:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="dropdown-item text-danger">
+                  <i class="bi bi-box-arrow-right me-2"></i>Logout
+                </button>
+              </form>
+            </li>
+          </ul>
+        </li>
+        {% else %}
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'users:login' %}"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a>
+        </li>
+        <li class="nav-item">
+          <a class="btn btn-outline-light btn-sm ms-1" href="{% url 'users:register' %}">Register</a>
+        </li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>

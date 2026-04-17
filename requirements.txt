@@ -1,0 +1,11 @@
+Django==6.0.4
+# MySQL driver — choose ONE:
+mysqlclient>=2.2.1          # Recommended (requires MySQL C libraries)
+# PyMySQL>=1.1.0            # Pure Python alternative (uncomment if mysqlclient fails)
+Pillow==12.2.0
+django-taggit==6.1.0
+django-ckeditor==6.7.3
+djangorestframework==3.17.1
+django-environ==0.13.0
+djangorestframework-simplejwt==5.5.0
+django-filter==25.1

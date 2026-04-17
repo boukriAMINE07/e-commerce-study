@@ -1,0 +1,62 @@
+{% load static %}
+<footer class="bg-dark text-white mt-5 pt-5 pb-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <h5 class="fw-bold mb-3">
+          <i class="bi bi-journal-richtext text-primary me-2"></i>BlogPlatform
+        </h5>
+        <p class="text-muted small">
+          A modern blog platform built with Django. Share your knowledge, ideas, and stories with the world.
+        </p>
+        <div class="d-flex gap-3 mt-3">
+          <a href="#" class="text-muted hover-white"><i class="bi bi-twitter-x fs-5"></i></a>
+          <a href="#" class="text-muted hover-white"><i class="bi bi-facebook fs-5"></i></a>
+          <a href="#" class="text-muted hover-white"><i class="bi bi-github fs-5"></i></a>
+          <a href="#" class="text-muted hover-white"><i class="bi bi-linkedin fs-5"></i></a>
+        </div>
+      </div>
+
+      <div class="col-lg-2 col-6">
+        <h6 class="fw-semibold mb-3 text-uppercase small tracking-wide">Platform</h6>
+        <ul class="list-unstyled small">
+          <li class="mb-2"><a href="{% url 'articles:list' %}" class="text-muted text-decoration-none link-hover">Home</a></li>
+          <li class="mb-2"><a href="{% url 'categories:list' %}" class="text-muted text-decoration-none link-hover">Categories</a></li>
+          {% if user.is_authenticated %}
+          <li class="mb-2"><a href="{% url 'articles:create' %}" class="text-muted text-decoration-none link-hover">Write Article</a></li>
+          {% else %}
+          <li class="mb-2"><a href="{% url 'users:register' %}" class="text-muted text-decoration-none link-hover">Join Us</a></li>
+          {% endif %}
+        </ul>
+      </div>
+
+      <div class="col-lg-2 col-6">
+        <h6 class="fw-semibold mb-3 text-uppercase small">Categories</h6>
+        <ul class="list-unstyled small">
+          {% for cat in all_categories|slice:":5" %}
+          <li class="mb-2">
+            <a href="{{ cat.get_absolute_url }}" class="text-muted text-decoration-none link-hover">{{ cat.name }}</a>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="col-lg-4">
+        <h6 class="fw-semibold mb-3">REST API</h6>
+        <p class="text-muted small">Access our public API for articles and categories.</p>
+        <a href="/api/" class="btn btn-outline-light btn-sm">
+          <i class="bi bi-code-slash me-1"></i>API Docs
+        </a>
+      </div>
+    </div>
+
+    <hr class="border-secondary mt-4" />
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+      <p class="text-muted small mb-0">© 2026 BlogPlatform. Built with Django & Bootstrap 5.</p>
+      <p class="text-muted small mb-0">
+        <a href="/api/auth/token/" class="text-muted text-decoration-none me-3">API Token</a>
+        <a href="{% url 'admin:index' %}" class="text-muted text-decoration-none">Admin</a>
+      </p>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ action }} Category – BlogPlatform{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:600px">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{% url 'categories:list' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Back
+    </a>
+    <h2 class="fw-bold mb-0">{{ action }} Category</h2>
+  </div>
+
+  <div class="card border-0 shadow-sm rounded-4 p-4">
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Name *</label>
+        {{ form.name }}
+        {% if form.name.errors %}<div class="text-danger small">{{ form.name.errors }}</div>{% endif %}
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Description</label>
+        {{ form.description }}
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Cover Image</label>
+        {% if category.image %}
+        <div class="mb-2">
+          <img src="{{ category.image.url }}" class="img-fluid rounded-3" style="max-height:150px" alt="current">
+        </div>
+        {% endif %}
+        {{ form.image }}
+      </div>
+      <div class="d-grid gap-2">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-check-lg me-1"></i>Save Category
+        </button>
+        <a href="{% url 'categories:list' %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
